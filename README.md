@@ -27,4 +27,4 @@ The protocol is verified against its honest-but-curious threat model. It has **n
 reviewed by a cryptographer. Known open issues are listed in `SECURITY.md`.
 
 ## Licence
-TO BE CHOSEN BY THE AUTHOR (for example MIT for code; results under CC BY 4.0).
+CC BY 4.0.

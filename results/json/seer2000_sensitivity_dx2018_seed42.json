@@ -1,0 +1,101 @@
+{
+  "analysis": "SEER 17-registry Research Data 2000-2023, first primaries, breast-cancer-specific five-year death",
+  "cohort": {
+    "first_primaries_analysed": 1013200,
+    "known_five_year_status": 854693
+  },
+  "folds": [
+    {
+      "auc": 0.8754604989951471,
+      "pr_auc": 0.5488669797629424,
+      "brier": 0.0763089623224194
+    },
+    {
+      "auc": 0.8745613020057146,
+      "pr_auc": 0.545261823651152,
+      "brier": 0.07647336692463955
+    },
+    {
+      "auc": 0.8751137809742292,
+      "pr_auc": 0.5461055844176212,
+      "brier": 0.07649141349144435
+    },
+    {
+      "auc": 0.8749634352174052,
+      "pr_auc": 0.5466339766923762,
+      "brier": 0.07649205506595709
+    },
+    {
+      "auc": 0.8760868109749423,
+      "pr_auc": 0.5517791417360599,
+      "brier": 0.07609134884128337
+    }
+  ],
+  "auc_mean": 0.8752371656334876,
+  "pr_auc_mean": 0.5477295012520303,
+  "brier_mean": 0.07637142932914875,
+  "pooled_calibration_slope": 1.0453049016320282,
+  "pooled_calibration_intercept": 0.18061741118058464,
+  "subgroups_by_race_and_origin": {
+    "Hispanic (All Races)": {
+      "n": 92621,
+      "observed_weighted": 0.12363670000573876,
+      "predicted_weighted": 0.11762341863155065,
+      "auc": 0.8604278965713527,
+      "pr_auc": 0.49984590617915425,
+      "brier": 0.08074780765751058,
+      "calibration_slope": 1.0162181057355106,
+      "calibration_intercept": 0.09844004809424736
+    },
+    "Non-Hispanic American Indian/Alaska Native": {
+      "n": 4716,
+      "observed_weighted": 0.1357054784270714,
+      "predicted_weighted": 0.11329040884263461,
+      "auc": 0.8617161021965878,
+      "pr_auc": 0.5478956866878764,
+      "brier": 0.08467400930132911,
+      "calibration_slope": 1.0187329588115055,
+      "calibration_intercept": 0.30796530212132667
+    },
+    "Non-Hispanic Asian or Pacific Islander": {
+      "n": 70979,
+      "observed_weighted": 0.08785248117303672,
+      "predicted_weighted": 0.10107376798527304,
+      "auc": 0.8851879006474518,
+      "pr_auc": 0.48335622155682123,
+      "brier": 0.05884213521401885,
+      "calibration_slope": 1.1067484187532377,
+      "calibration_intercept": -0.0589372974041302
+    },
+    "Non-Hispanic Black": {
+      "n": 83252,
+      "observed_weighted": 0.20704413841997127,
+      "predicted_weighted": 0.15123089624491776,
+      "auc": 0.8539006614443678,
+      "pr_auc": 0.6209103173284658,
+      "brier": 0.11868985911832702,
+      "calibration_slope": 1.0162478972381688,
+      "calibration_intercept": 0.5572371608072784
+    },
+    "Non-Hispanic Unknown Race": {
+      "n": 2696,
+      "observed_weighted": 0.045266475471896585,
+      "predicted_weighted": 0.14609847813639312,
+      "auc": 0.8466140334542442,
+      "pr_auc": 0.21319826665602812,
+      "brier": 0.06406342833895477,
+      "calibration_slope": 0.9134878650710068,
+      "calibration_intercept": -1.6258953717911848
+    },
+    "Non-Hispanic White": {
+      "n": 600429,
+      "observed_weighted": 0.11610797705299468,
+      "predicted_weighted": 0.11034559509277456,
+      "auc": 0.8786071873492681,
+      "pr_auc": 0.5495219610675771,
+      "brier": 0.07193278996770552,
+      "calibration_slope": 1.047216762445827,
+      "calibration_intercept": 0.14756610664168038
+    }
+  }
+}

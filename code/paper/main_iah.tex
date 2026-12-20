@@ -1,0 +1,494 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,float,array,xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{textcomp}
+
+% Macros used by the manuscript (self-contained: no journal class needed)
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\fnm}[1]{#1}
+\newcommand{\sur}[1]{#1}
+\newcommand{\email}[1]{\texttt{#1}}
+\newcommand{\affil}[2][]{}
+\newcommand{\orgdiv}[1]{#1}
+\newcommand{\orgname}[1]{#1}
+\newcommand{\orgaddress}[1]{#1}
+\newcommand{\city}[1]{#1}
+\newcommand{\postcode}[1]{#1}
+\newcommand{\state}[1]{#1}
+\newcommand{\country}[1]{#1}
+\newcommand{\sep}{, }
+\newcommand{\bmhead}[1]{\par\medskip\noindent\textbf{#1.}\par}
+\newenvironment{keyword}{\par\medskip\noindent\textbf{Keywords:} }{\par\medskip}
+
+\date{}
+\begin{document}
+
+\title{Calibration drift across diagnosis eras in breast cancer death risk models: temporal validation of a federated, censoring-aware model on the SEER registry}
+
+\author{J.~S.~Rauthan\\[2pt]\small Department of Computer Science and Engineering, Govind Ballabh Pant Institute of Engineering and Technology, Pauri Garhwal 246001, Uttarakhand, India\\\small Corresponding author: \texttt{jsrauthan1@gmail.com}}
+
+
+\maketitle
+
+\begin{abstract}
+\textbf{Background:} Breast cancer prognosis models are usually built on pooled data, and their calibration over calendar time is seldom tested. Federated learning can combine data from several institutions without pooling patient records, but its predictions still need to be checked across diagnosis periods.
+
+\textbf{Methods:} We analysed 817,338 first primaries of women (697,984 with a known five-year status) diagnosed with breast cancer in 2004--2018 in the SEER 17-registry Research Data (November 2025 submission). Deaths from other causes were censored, unknown causes were excluded, and inverse-probability-of-censoring weights were estimated by Kaplan--Meier. A residual network was trained on 2004--2009 diagnoses across four simulated hospitals, whose updates were combined by a pairwise-masking secure aggregation protocol. The headline temporal experiment was run through this protocol and matched plaintext federated averaging (largest prediction difference $7\times10^{-6}$). It was tested on 2010--2018 diagnoses and compared with logistic regression and a cause-specific Cox model fitted on the same split. A logistic recalibration was fitted on 2010--2014 and tested on 2015--2018, with a narrower 2013--2014 fit as a sensitivity analysis. Race and ethnicity were not model inputs.
+
+\textbf{Findings:} The federated network had the highest discrimination (AUC 0.877, 95\% CI 0.875--0.878). Its paired AUC advantage was 0.013 over logistic regression (95\% CI 0.012--0.014) and 0.016 over the Cox model (0.015--0.017). All three models over-predicted risk in 2016--2018, over a period in which observed breast-cancer death fell and the features did not record the cause of that fall. Recalibration on 2010--2014 changed the 2015--2018 calibration-in-the-large only from $-0.237$ to $-0.231$. A narrower 2013--2014 fit moved it to $-0.155$, but worsened the Black-group offset. In that period, observed five-year death was 16.5\% for Non-Hispanic Black women and 9.8\% for Non-Hispanic White women, while the recalibrated model predicted 15.1\% and 11.4\%.
+
+\textbf{Interpretation:} Discrimination transferred across diagnosis periods, but calibration did not. Breast-cancer risk models need periodic recalibration on recent diagnoses, with calibration reported by era and by race and ethnicity, and the disparities they cannot explain need to be studied directly.
+\end{abstract}
+
+\begin{keyword}
+federated learning, secure aggregation, temporal validation, model calibration, breast cancer, SEER registry
+\end{keyword}
+
+%% =====================================================================
+\section{Introduction}
+Breast cancer is the most common cancer among women worldwide, and five-year prognosis helps clinicians and researchers set expectations after diagnosis. Stage at diagnosis is the strongest prognostic factor \cite{Giaquinto2024}, and survival across all cancers has risen while disparities by race and stage persist \cite{Siegel2024}. Registry-based risk models can estimate individual risk, but three methodological problems limit their use.
+
+First, models are usually developed and reported on pooled data. Calibration, meaning the agreement between predicted and observed risk, is rarely checked across diagnosis periods, even though survival and treatment change over time. A model can rank patients well and still be miscalibrated for later patients, and miscalibration affects any decision that uses an absolute risk.
+
+Second, patient records are held by separate institutions that cannot pool them. Data-protection rules restrict this sharing, for example the HIPAA Privacy Rule in the United States \cite{HIPAA1996} and the General Data Protection Regulation in Europe \cite{GDPR2016}. Federated learning trains a shared model without exchanging patient-level data \cite{McMahan2017,Kairouz2021}, but model updates can still leak information \cite{Zhu2019,Geiping2020}, so privacy must be designed into the aggregation step.
+
+Third, registry outcomes are censored: patients leave follow-up before the horizon, so a naive five-year mortality estimate is biased. Inverse-probability-of-censoring weighting (IPCW) corrects this when censoring is independent of prognosis (marginally, and jointly with the covariates for covariate-adjusted weights) \cite{Robins1994,Graf1999,IPCWEstimation2025}.
+
+This paper addresses the three problems in one study. We build a censoring-aware federated model for five-year breast-cancer-specific death, aggregate its updates with a pairwise-masking secure aggregation protocol, and validate it temporally on the SEER 17-registry Research Data. We compare it with logistic regression and a Cox model on the same split. The contributions are:
+\begin{enumerate}
+  \item a censoring-aware federated risk model for breast-cancer-specific five-year death, with IPCW weights;
+  \item a temporal validation design that trains on earlier diagnoses and tests on later ones, showing that the drift in calibration is shared by standard baselines;
+  \item a comparison of the federated model with two standard baselines on the same features, showing the highest discrimination (paired AUC differences of +0.013 and +0.016) and a calibration ordering that is a single-run finding (seed 42). The main comparison uses 13 inputs for the network and 8 for the baselines, with an 8-input sensitivity analysis;
+  \item an audit of performance by race and ethnicity, showing that every model accounts for only part of an observed difference in breast-cancer death, with race kept out of the models.
+\end{enumerate}
+Section~2 reviews related work, Section~3 describes the data and methods, Section~4 presents the proposed framework and protocol, Section~5 reports the results, Section~6 discusses them, Section~7 gives limitations, Section~8 concludes, and Section~9 sets out future work.
+
+%% =====================================================================
+\section{Literature review}
+
+\subsection{Machine learning for breast-cancer prognosis}
+Machine-learning models for five-year breast-cancer survival report good discrimination, with considerable heterogeneity between studies \cite{SurvPred2021,SurvPredMeta2026}. Registry studies have applied such models to defined subgroups, such as elderly patients with triple-negative disease \cite{SurvPredTNBC2022} and patients with bone metastases \cite{SurvPredSEER2022}. A study of early-breast-cancer survival models compared de novo learning with transfer learning and ensemble methods \cite{SurvPredTransfer2025}. Calibration is less often reported than discrimination, and calibration across diagnosis periods is rarer still.
+
+\subsection{Federated survival analysis}
+Most federated survival work uses Cox partial likelihoods. An evaluation of federated survival models on cross-institutional breast-cancer data compared several models and federated optimisers \cite{Moreno2026}. A data-collaboration method fits Cox models across parties without sharing individual records \cite{DCCOX2022}. Survival stacking allows a Cox model to be fitted by federated logistic regression \cite{SurvivalStacking2025}. A federated Cox model with binning and differential privacy quantifies the privacy--accuracy trade-off \cite{Navigating2024}. Our approach keeps a binary five-year target with censoring weights rather than the Cox partial likelihood.
+
+\subsection{Secure aggregation, encryption and differential privacy}
+Federated averaging \cite{McMahan2017} exposes individual updates to the server unless they are protected, and heterogeneous clients make optimisation harder \cite{Li2020,Yang2019}. Model inversion can recover training information from a model \cite{Fredrikson2015}, and robust aggregation defends against malicious clients \cite{Blanchard2017,Yin2018}. Pairwise-masking secure aggregation lets the server learn only the sum of updates and tolerates dropouts through secret sharing \cite{Bonawitz2017}. Homomorphic encryption computes on ciphertexts \cite{Brakerski2014,Fan2012,Gentry2009,Cheon2017}, whose security rests on lattice problems such as learning with errors \cite{Regev2009}; its parameters are set by security standards \cite{HEStandard2018}. TenSEAL provides a library for encrypted tensor computation \cite{Benaissa2021}. Private classification of cancer data has been demonstrated with encrypted computation \cite{Wood2018}. Surveys of health-data protection list homomorphic encryption, multiparty computation and differential privacy as the main techniques \cite{Thapa2021,Privacy2023}. Differential privacy has been combined with federated learning on medical data \cite{Dopamine2021}. Our earlier work on homomorphic encryption in healthcare is cited for background \cite{Rauthan2022,Rauthan2025}.
+
+\subsection{Censoring, IPCW and evaluation}
+Graf et al.\ \cite{Graf1999} introduced IPCW-based evaluation for survival prognostic schemes, building on the censoring-weighting framework of Robins et al.\ \cite{Robins1994}. Estimation of the censoring weights affects the evaluation of survival prediction error \cite{IPCWEstimation2025}, and administrative censoring requires a specific Brier-score correction \cite{AdministrativeBrier2023}. The Brier score is a proper scoring rule for probabilistic predictions \cite{Brier1950}, and decision-curve analysis measures clinical net benefit across threshold probabilities \cite{Vickers2006}.
+
+\subsection{Calibration, loss functions and temporal change}
+Focal loss was introduced for dense object detection \cite{Lin2017}, and it has been reported to improve the calibration of deep networks \cite{Mukhoti2020}, but it can trade over-confidence for under-confidence \cite{DualFocal2023}. We did not use focal loss in this study. A systematic review of clinical calibration-drift and model-updating literature was not performed, and we list it as a gap in Section~7. Temporal validation, which trains on earlier periods and tests on later ones, checks whether a prognostic model remains valid as practice changes. We found that calibration drift over time is shared by the standard baselines, which is consistent with a change in outcomes that the features do not record. Temporal validation, in which a model is developed on earlier diagnoses and tested on later ones, has been used in registry-based prognostic studies. Examples include SEER-based models of small bowel adenocarcinoma \cite{SBA2026} and metastatic oesophagogastric cancer \cite{GEJA2026}, and the SOURCE registry model, which was validated temporally and externally \cite{SOURCE2019,SOURCEext2020}. These studies report discrimination more often than calibration over calendar time. To our knowledge, federated survival studies have not reported calibration over diagnosis time. We do not claim that temporal validation itself is new.
+
+\subsection{Comparison with existing works}
+Table~\ref{tab:related} compares the works discussed above on the dimensions that matter for this study. The comparison uses only the content of each work as verified against its record; where a work does not report a value we use ``n.r.''. This is a qualitative comparison, because most of the works use different outcomes, cohorts and metrics, so their numbers cannot be compared directly with ours.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of existing works with the present study.}
+\label{tab:related}
+\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lllllll}
+\toprule
+Work & Data & Outcome & Model & Federated & Privacy mechanism & Calibration over time \\
+\midrule
+Systematic review \cite{SurvPred2021} & Systematic review & 5-year survival & Various ML & No & None & n.r. \\
+Meta-analysis \cite{SurvPredMeta2026} & Meta-analysis & 5-year survival & Various ML & No & None & n.r. \\
+SEER study \cite{SurvPredSEER2022} & SEER, bone metastases & Survival & ML & No & None & n.r. \\
+SEER study \cite{SurvPredTNBC2022} & SEER, elderly TNBC & Survival & ML (multiple) & No & None & n.r. \\
+Transfer-learning study \cite{SurvPredTransfer2025} & Early breast cancer & 5-year survival & Transfer learning & No & None & n.r. \\
+Moreno-Blasco et al.\ \cite{Moreno2026} & Cross-institutional breast cancer & Survival & Federated survival models & Yes & n.r. & n.r. \\
+Imakura et al.\ \cite{DCCOX2022} & Multi-party data & Cox survival & DC-COX & Yes & Data collaboration & n.r. \\
+Westers et al.\ \cite{SurvivalStacking2025} & Horizontal federated data & Cox survival & Survival stacking & Yes & n.r. & n.r. \\
+Gouthamchand et al.\ \cite{Navigating2024} & Federated survival data & Survival & Federated Cox & Yes & Differential privacy (binning) & n.r. \\
+Malekzadeh et al.\ \cite{Dopamine2021} & Medical data & Classification & DP federated learning & Yes & Differential privacy & n.r. \\
+Wood et al.\ \cite{Wood2018} & Cancer data & Classification & Naive Bayes on ciphertexts & No & Homomorphic encryption & n.r. \\
+Prince et al.\ \cite{IPCWEstimation2025} & Survival evaluation & Prediction error & IPCW estimation & No & None & n.r. \\
+\textbf{Present study} & SEER 17 registries & Breast-cancer death, 5-year & Residual MLP & Yes (simulated) & Pairwise masking (verified separately) & Yes \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%% =====================================================================
+\section{Methodology}
+
+\subsection{Data source and cohort}
+We used the SEER 17-registry Research Data, November 2025 submission, covering diagnoses from 2000 to 2023 \cite{SEER2025}. We analysed first primaries (one row per patient, earliest diagnosis) diagnosed in 2004--2018. Diagnoses from 2004 onward have CS tumour size, and diagnoses through 2018 have five years of follow-up to the 2023 study cutoff. The selection used women with a breast primary, malignant behaviour and known age. Of 1,341,123 first primaries across all diagnosis years (2000--2023), 821,046 were diagnosed in 2004--2018. Of these, 817,338 had a known cause of death, and 697,984 had a known five-year status (Table~\ref{tab:cohort}).
+
+\subsection{Outcome and censoring}
+The outcome was death from breast cancer within 60 months of diagnosis, from the SEER cause-specific death classification. Deaths from other causes were censored at the time of death, and patients with unknown cause of death were excluded. A patient was known if she died of breast cancer before 60 months, or was alive or had died of another cause at or after 60 months. Each known patient received weight $w_i=1/G(\min(T_i,60))$, where $G$ is the Kaplan--Meier estimate of the censoring survival function \cite{KaplanMeier1958}, capped at 10.
+
+\subsection{Features}
+Thirteen features were defined: age (midpoint of five-year bands); tumour size in millimetres (the 2016-onward summary field, otherwise the 2004--2015 CS field; codes 989 and above missing), with its log and a missingness indicator; positive regional nodes, with a missingness indicator; grade (the 2018 derived grade where available, otherwise the grade recode through 2017; site-specific codes missing), with a missingness indicator; four breast-subtype indicators; and a subtype-missingness indicator. Breast subtype is not recorded before 2010, so in the 2004--2009 training window the five subtype-related inputs (four subtype categories and the subtype-missingness indicator) are constant. Medians and training-window statistics were used for imputation and standardisation. Race and ethnicity were not model inputs.
+
+\subsection{Models}
+\textbf{Federated network.} The proposed model is a residual multilayer perceptron with 13 inputs, hidden layers of 64, 32 and 32 units with GELU activations, dropout of 0.25 and 0.125, a linear skip connection from the first to the third hidden layer, and a sigmoid output. It has 6,113 trainable parameters. Training used weighted binary cross-entropy (focal loss with focusing parameter $\gamma=0$ and class weight $\alpha=0.5$, which equals weighted cross-entropy up to a constant), AdamW with weight decay $10^{-4}$, batch size 512, gradient clipping at norm 1.0, learning rate $5\times10^{-4}$, four local epochs per round, and 100 communication rounds. Four simulated hospitals were formed by a Dirichlet split with concentration 2.0 within each outcome class. This split is strongly non-IID. Hospitals are averaged with weights proportional to their summed IPCW weights, which estimate each hospital's population size. In the seed-42 partition the hospitals hold 18,854, 65,178, 129,659 and 36,344 training patients, with five-year breast-cancer death rates of 33.8\%, 14.4\%, 7.9\% and 18.7\% against 13.1\% pooled. An IID split of the same data gives four hospitals whose rates all lie between 13.1\% and 13.2\%. The configuration was selected by inner validation in an earlier all-cause analysis of the same registry and was not re-tuned for the present analyses. That inner validation used the all-cause cohort across all diagnosis years, so the configuration may have been selected with information from later years; no cause-specific test-set outcome was used in choosing it.
+
+\textbf{Logistic regression.} An IPCW-weighted logistic regression on the features that vary in the training window (eight features: the five subtype-related inputs, four subtype categories and the subtype-missingness indicator, are removed because they are constant in the training window).
+
+\textbf{Cox model.} A cause-specific Cox proportional-hazards model (lifelines, penalizer 0.01, step size 0.2, at most 300 steps) on the same eight features, with breast-cancer death as the event and other deaths censored. Five-year risk is $1-S(60\mid x)$ from the Breslow baseline. The fit is accepted only if it converges and its predicted risk is within a factor of two of the observed risk; both criteria were met.
+
+\subsection{Federated protocol}
+The aggregation protocol is described in Algorithm~1 and Figure~\ref{fig:arch}b. The server is intended to learn only the sum over reporting hospitals. Each update coordinate must satisfy $|x|\le 10^{6}$ before encoding. A hospital rejects larger values, which prevents silent integer wrap-around in the sum. Code review found that share-encryption keys were derived from the ephemeral key pairs that dropout recovery reconstructs. A simulation with 16 hospitals, threshold 3 and three dropouts showed that a server relaying only ciphertexts could then recover a surviving hospital's update. The implementation now derives share keys from a static X25519 pair that is never secret-shared. In the same simulation the attack fails. The cryptographic test suite passes. The fix has not yet been independently reviewed, and the 16-hospital timing results should be read with that in mind. The protocol reproduced plaintext federated averaging to within rounding error on an earlier cohort, and the headline temporal experiment run through the protocol matched the plaintext run (Section~5.9). It has not been formally verified or independently reviewed, and its security claims are conditional on stated assumptions.
+
+\subsection{Temporal validation and recalibration}
+All three models were trained on diagnoses in 2004--2009 and tested on diagnoses in 2010--2018, with calibration assessed in three-year windows. A logistic recalibration, with intercept and slope on the logit of the predicted risk, was fitted on 2010--2014 (weighted by $w_i$) and applied to 2015--2018, which were not used in the fit.
+
+\subsection{Evaluation metrics and statistics}
+Discrimination was measured by the IPCW-weighted AUC and PR-AUC. Gradient-boosted tree baselines \cite{Chen2016,Ke2017} were considered but not fitted in this round, and are listed as future work. The accuracy of probabilities was measured by the IPCW-weighted Brier score \cite{Brier1950}. Calibration was summarised by the logistic calibration slope and intercept, and by observed and predicted weighted five-year risk. Ninety-five percent intervals came from bootstrap resampling of patients (200 resamples for the baselines, 500 for the federated network). No adjustment for multiple comparisons was made, and group comparisons are descriptive.
+
+\subsection{Reporting of race and ethnicity}
+Race and ethnicity follow the SEER race and origin recode. The categories are administrative and reflect social constructs; they are not biological, and this study does not interpret differences between groups as intrinsic. Race and ethnicity were used only to audit performance and were never model inputs. Within each group, individuals differ widely, and group averages should not be applied to any single patient. The Asian or Pacific Islander category combines many populations. Women of unknown race (n = 1,778) are excluded from group comparisons, because their observed risk (4.1\%) and predicted risk (16.6\%) are implausibly discordant, which points to a data-quality problem. Overall estimates include them.
+
+\subsection{Ethics and data governance}\label{sec:ethics}
+The study used de-identified SEER registry data under the SEER data-use agreement. No individual can be identified from the analysed data, and no contact with patients took place. Institutional review board approval was not required for analysis of publicly available registry data. The author did not obtain a separate ethics approval. \todo{confirm with the journal whether a separate ethics declaration is required}
+
+%% =====================================================================
+\section{Proposed framework}
+
+\subsection{Model architecture}
+Figure~\ref{fig:arch}a shows the proposed residual network. Each hospital trains it locally, using the IPCW weights and the weighted cross-entropy loss. Only model updates leave a hospital; the server never receives patient-level records. Race and ethnicity are excluded from every input.
+
+\subsection{Secure aggregation protocol}
+A self-mask protects each hospital's update against a server that learns the pairwise-mask keys of that hospital through dropout recovery, because honest surviving hospitals never reveal both the key shares and the self-mask shares of the same hospital.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_arch_v4.pdf}
+\caption{(a) The proposed residual network: 13 input features, hidden layers of 64, 32 and 32 units with GELU, dropout, a skip connection from the first to the third hidden layer, and a sigmoid output (6,113 parameters). (b) One federated round across four hospitals: each hospital uploads a masked update; the server sums the masked vectors without holding any key; the unmasking step reveals only the shares needed to remove the masks of dropped or surviving hospitals, never both for the same hospital.}
+\label{fig:arch}
+\end{figure}
+
+\begin{center}
+\noindent\textbf{Algorithm 1:} federated round with pairwise-masking secure aggregation (hospitals $H_1,\dots,H_K$, $K=4$, threshold $t=3$).
+
+\medskip
+\small
+\begin{tabular}{p{0.7cm}p{14.1cm}}
+\toprule
+Step & Operation \\
+\midrule
+0 & Registration: each $H_i$ holds a long-term Ed25519 identity key pair and a static X25519 share key pair; both public keys are registered out of band, and the share public key is signed with the identity key in every round. \\
+1 & Local training: each $H_i$ computes its weighted update $u_i$ on local data for four epochs. \\
+2 & Key advertisement: $H_i$ draws a fresh X25519 key pair $(c_i,C_i)$ for round $r$, signs $(i,r,C_i)$ with its identity key, and broadcasts $C_i$. \\
+3 & Pair seeds: for each $j\neq i$, $H_i$ derives $s_{ij}=\mathrm{HKDF}(\mathrm{X25519}(c_i,C_j);\ \text{transcript}, r)$, with $s_{ij}=s_{ji}$. \\
+4 & Shares: $H_i$ draws a fresh 256-bit self-mask seed $b_i$ for this round, Shamir-shares $c_i$ and $b_i$ over GF$(2^{521}-1)$ with threshold $t$, and encrypts each recipient's shares with ChaCha20-Poly1305 under a key derived by HKDF-SHA256 from a static X25519 share pair, which is registered with the identity key and never secret-shared. \\
+5 & Masked upload: $H_i$ encodes $u_i$ in int64 fixed point (24 fractional bits) and uploads $y_i=\mathrm{enc}(u_i)+\sum_{j>i}\mathrm{PRG}(s_{ij})-\sum_{j<i}\mathrm{PRG}(s_{ji})+\mathrm{PRG}(b_i)$. \\
+6 & Unmasking: the server asks each surviving $H_i$ for shares; $H_i$ returns, for each dropped $H_j$, its share of $c_j$, and for each surviving $H_j$, its share of $b_j$. $H_i$ never returns both for the same $H_j$. \\
+7 & Aggregation: the server reconstructs the dropped keys and self-masks, removes the masks, and outputs $\sum_i u_i$ over the surviving set. The round aborts if fewer than $t$ hospitals respond. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Limits of the privacy claim}
+Differential privacy provides a formal guarantee by adding calibrated noise \cite{Dwork2006,Abadi2016}. With four hospitals, however, the noise needed for a useful budget overwhelms the signal: at a noise multiplier of 2 the noise norm is roughly 40 times the signal, and a ratio of 0.1 would need about 1,560 hospitals under the same scaling, with the noise norm proportional to $\sigma\sqrt{d}/K$ and $d=6{,}113$. We therefore make no differential-privacy claim, and the privacy claim is limited to the cryptographic one above. This argument concerns hospital-level (client-level) privacy. Patient-level (record-level) differential privacy within each hospital is a different setting and is not assessed here.
+
+\subsection{Temporal validation design}
+Temporal validation trains on earlier diagnoses and tests on later ones. It answers a question that pooled cross-validation cannot: whether a model built on earlier patients is still calibrated for later ones. The recalibration step then tests whether a correction fitted on earlier data is enough.
+
+%% =====================================================================
+\section{Results}
+
+\subsection{Cohort and outcome}
+Of 817,338 first primaries diagnosed in 2004--2018, 697,984 had a known five-year status, and 87,114 (12.5\%) died of breast cancer within 60 months (Table~\ref{tab:cohort}).
+
+\begin{table}[H]
+\centering
+\caption{Cohort and outcome, SEER 17-registry Research Data, first primaries diagnosed 2004--2018.}
+\label{tab:cohort}
+\begin{tabular}{lr}
+\toprule
+Step & Patients \\
+\midrule
+First primaries diagnosed 2004--2018 & 821{,}046 \\
+Analysed (known cause of death) & 817{,}338 \\
+\quad Known five-year status & 697{,}984 \\
+\qquad Breast-cancer death within 60 months & 87{,}114 (12.5\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discrimination and overall performance}
+Table~\ref{tab:models} compares the three models on the same test set. The federated network had the highest discrimination. Paired bootstrap differences in AUC were $+0.013$ (95\% CI $+0.012$ to $+0.014$) against logistic regression and $+0.016$ ($+0.015$ to $+0.017$) against the Cox model, based on 300 resamples of patients.
+
+\begin{table}[H]
+\centering
+\caption{Overall performance on the temporal test set (2010--2018), with 95\% bootstrap intervals. Models were trained on 2004--2009. Calibration-in-the-large is estimated with the slope fixed at one; the calibration slope is estimated separately. The table shows seed 42. Across seven seeds, the federated mean is $-0.036$ (SD $0.067$) and the matched-budget centralised mean is $-0.274$ (SD $0.076$).}
+\label{tab:models}
+\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Model & AUC (95\% CI) & PR-AUC (95\% CI) & Brier (95\% CI) & Pooled predicted / observed (\%) & Calibration-in-the-large, slope fixed (95\% CI) & Calibration slope (95\% CI) \\
+\midrule
+Federated network & 0.877 (0.875--0.878) & 0.524 (0.519--0.528) & 0.071 (0.070--0.071) & 11.8 / 11.0 & $-0.111$ ($-0.121$ to $-0.100$) & 0.97 (0.96--0.98) \\
+Logistic regression & 0.864 (0.862--0.865) & 0.490 (0.486--0.495) & 0.073 (0.073--0.074) & 13.3 / 11.0 & $-0.290$ ($-0.300$ to $-0.279$) & 0.99 (0.98--1.00) \\
+Cox (cause-specific) & 0.861 (0.859--0.863) & 0.496 (0.490--0.501) & 0.074 (0.073--0.074) & 12.0 / 11.0 & $-0.114$ ($-0.122$ to $-0.104$) & 1.39 (1.38--1.41) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Calibration by diagnosis era}
+Table~\ref{tab:era} and Figure~\ref{fig:era} show calibration by era. Observed breast-cancer death fell from 12.0\% in 2010--2012 to 10.3\% in 2016--2018. None of the models followed that fall. Their predicted risks stayed flat or rose, so all three over-predicted in the later years. In the seed-42 run, on the slope-fixed scale, the federated network and the Cox model track each other closely in every era, and logistic regression over-predicts most, drifting from $-0.12$ in 2010--2012 to $-0.47$ in 2016--2018. The Cox model has a calibration slope of about 1.4. A slope above one indicates under-dispersed predictions, meaning too narrow a spread of individual risks, not over-dispersion.
+
+\begin{table}[H]
+\centering
+\caption{Calibration-in-the-large by diagnosis era (slope fixed at one), with predicted and observed five-year risk (\%). Test set 2010--2018. Values in brackets are 95\% bootstrap intervals.}
+\label{tab:era}
+\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccc}
+\toprule
+Era & Federated network & Logistic regression & Cox (cause-specific) \\
+\midrule
+2010--2012 & $+0.048$ ($+0.030$ to $+0.069$); 11.6 / 12.0 & $-0.117$ ($-0.136$ to $-0.097$); 12.9 / 12.0 & $+0.036$ ($+0.021$ to $+0.052$); 11.6 / 12.0 \\
+2013--2015 & $-0.108$ ($-0.128$ to $-0.088$); 11.8 / 11.0 & $-0.265$ ($-0.285$ to $-0.245$); 13.0 / 11.0 & $-0.091$ ($-0.108$ to $-0.074$); 11.8 / 11.0 \\
+2016--2018 & $-0.259$ ($-0.277$ to $-0.240$); 12.1 / 10.3 & $-0.465$ ($-0.482$ to $-0.447$); 13.8 / 10.3 & $-0.267$ ($-0.283$ to $-0.251$); 12.6 / 10.3 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures_v9/fig_A_models_by_era_v9.pdf}
+\caption{Discrimination (A) and calibration intercept (B) by diagnosis era for the three models, test set 2010--2018, trained on 2004--2009. Points are estimates and bars are 95\% bootstrap intervals. The dashed line in B marks perfect calibration.}
+\label{fig:era}
+\end{figure}
+
+\subsection{Discrimination, decile calibration and clinical net benefit}
+Figure~\ref{fig:roc} shows the weighted receiver operating characteristic curves, the calibration by decile of predicted risk, and the decision curves. The weighted AUCs computed from the stored predictions reproduce the reported values (0.877, 0.864 and 0.861), which confirms that the figure and the tables use the same data. Calibration by decile was computed with weighted deciles of predicted risk; these points carry no interval estimates.
+
+The decision curves show the net benefit of treating patients whose predicted five-year risk exceeds a threshold probability, compared with treating everyone or no one. At a threshold of 5\%, the net benefit was 0.083 for the federated network, 0.080 for logistic regression and 0.075 for the Cox model, against 0.064 for treating everyone. At 10\%, the values were 0.069, 0.066 and 0.064, against 0.012 for treating everyone. At 20\%, they were 0.050, 0.047 and 0.046, while treating everyone gave a negative net benefit of $-0.112$. Over the range shown, the federated network gave the highest net benefit among the three models, but the differences are small. Because all three models over-predicted risk in 2016--2018, these net-benefit values are probably optimistic for later patients.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures_v8/fig_C_ROC_calibration_DCA.pdf}
+\caption{Discrimination, calibration and clinical net benefit on the 2010--2018 test set (models trained on 2004--2009). (A) Weighted receiver operating characteristic curves, with weighted AUCs. (B) Observed against mean predicted five-year breast-cancer death within weighted deciles of predicted risk; the dashed line marks perfect calibration; no intervals are shown for these points. (C) Decision curves: net benefit across threshold probabilities, with treat-all and treat-none references.}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Recalibration}
+A logistic recalibration fitted on 2010--2014 changed the slope-fixed calibration-in-the-large on 2015--2018 only from $-0.237$ to $-0.231$. The fitted recalibration parameters were $\hat{\alpha}=-0.016$ and $\hat{\beta}=0.991$ on the logit scale. Pooling 2010--2014 averages opposite-signed errors, since the federated network under-predicts in 2010--2012 and over-predicts in 2013--2015, so the single fit is close to zero. A correction fitted on earlier years cannot follow a drift that continues into later years (Figure~\ref{fig:recal}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures_v9/fig_recal_v10.pdf}
+\caption{Calibration-in-the-large with the slope fixed at one, 2015--2018, for four groups. Grey squares: before recalibration. Blue circles: after recalibration fitted on 2010--2014 (the main analysis). Red triangles: after recalibration fitted on 2013--2014 (a narrower sensitivity analysis). Points only; the 95\% bootstrap interval for the Black group after the 2010--2014 fit is +0.11 to +0.20.}
+\label{fig:recal}
+\end{figure}
+
+\subsection{Performance by race and ethnicity}\label{sec:race}
+Table~\ref{tab:race} and Figure~\ref{fig:race} report group results for the federated network. Discrimination was lower for Non-Hispanic Black women (AUC 0.849) than for Non-Hispanic White women (0.884). The model ranks risk less accurately within that group, which is a finding about the model and the data, not about the women in it.
+
+\begin{table}[H]
+\centering
+\caption{Federated network: performance by race and ethnicity, 2010--2018, with 95\% bootstrap intervals. Calibration-in-the-large is estimated with the slope fixed at one. Groups are SEER administrative categories used for audit only. Unknown race (n = 1,778) is excluded.}
+\label{tab:race}
+\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{p{4.6cm}rccc}
+\toprule
+Group & $n$ & Observed / predicted (\%) & AUC (95\% CI) & Calibration-in-the-large, slope fixed (95\% CI) \\
+\midrule
+Non-Hispanic White & 300{,}300 & 10.4 / 11.3 & 0.884 (0.882--0.886) & $-0.127$ ($-0.141$ to $-0.114$) \\
+Non-Hispanic Black & 46{,}166 & 18.0 / 15.2 & 0.849 (0.844--0.853) & $+0.296$ ($+0.266$ to $+0.326$) \\
+Hispanic (all races) & 54{,}763 & 11.1 / 12.4 & 0.856 (0.851--0.861) & $-0.178$ ($-0.209$ to $-0.150$) \\
+Non-Hispanic Asian or Pacific Islander & 42{,}234 & 8.1 / 11.1 & 0.889 (0.883--0.893) & $-0.487$ ($-0.527$ to $-0.451$) \\
+Non-Hispanic American Indian or Alaska Native & 2{,}708 & 12.1 / 12.2 & 0.862 (0.840--0.881) & $-0.006$ ($-0.142$ to $+0.141$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures_v9/fig_B_race_comparison_v10.pdf}
+\caption{Race and ethnicity comparison, 2010--2018, for the three models. (A) Calibration-in-the-large with the slope fixed at one, for the federated network, with 95\% bootstrap intervals; zero is perfect calibration. (B) Predicted minus observed five-year death for each model (point estimates); positive values indicate over-prediction. Groups are SEER administrative categories used for audit only.}
+\label{fig:race}
+\end{figure}
+
+Table~\ref{tab:racecmp} compares the three models for the two groups with the largest observed difference. The gap between observed and predicted risk is the quantity of interest.
+
+\begin{table}[H]
+\centering
+\caption{Predicted minus observed five-year breast-cancer death (percentage points), 2010--2018. Positive values indicate over-prediction.}
+\label{tab:racecmp}
+\small
+\begin{tabular}{lcc}
+\toprule
+Model & Non-Hispanic White & Non-Hispanic Black \\
+\midrule
+Federated network & $+0.9$ & $-2.8$ \\
+Logistic regression & $+2.3$ & $-1.3$ \\
+Cox (cause-specific) & $+1.3$ & $-3.6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In 2015--2018, after recalibration, the slope-fixed calibration-in-the-large for Non-Hispanic Black women was $+0.15$ (95\% CI $+0.11$ to $+0.20$), so the recalibrated model still under-predicted their risk by about 1.5 percentage points. The predicted risk was 15.1\% and the observed risk 16.5\%. Observed breast-cancer death in that window was 16.5\% for Black women and 9.8\% for White women. The recalibrated predicted difference was 3.7 points, against an observed difference of 6.7 points, so the point estimate is that the model accounted for about 55\% of the observed difference. No interval is reported for this ratio. The logistic model is closer to observed risk for Black women in 2010--2018, while the federated model is closer for White women. Neither model accounts for the full observed difference.
+
+\subsection{Centralised comparison and coding audit}
+To separate the effect of federation from the effect of architecture, we trained the same residual network centrally, on the same 2004--2009 data and inputs, and evaluated it on the same 2010--2018 test set. Its AUC was 0.876, against 0.877 for the federated network, so federation did not change discrimination. With the slope fixed at one, its calibration-in-the-large was $-0.285$ overall, against $-0.111$ for the federated network. It drifted from $-0.127$ in 2010--2012 to $-0.428$ in 2016--2018. The drift is therefore shared by the centralised network and the baselines. To check how much of the calibration difference is stable, we ran seven seeds (42--48) for each arm, changing the hospital split and the training seeds together. The federated network had an overall calibration-in-the-large of $-0.036$ on average (SD $0.067$; range $-0.126$ to $+0.069$). The centralised network with one local epoch per round (100 epochs in total), which matches the per-hospital optimiser steps of the federated run, had $-0.274$ (SD $0.076$; range $-0.437$ to $-0.200$). The difference of means is $0.24$ (Welch $t=6.19$, $p<0.001$, seven seeds per arm), and the ranges do not overlap. Discrimination was stable across seeds (AUC $0.877 \pm 0.001$ federated, $0.878 \pm 0.001$ centralised). The drift from 2010--2012 to 2016--2018 was $-0.33$ in both arms, with an SD of about $0.01$, so the drift is shared. Under an IID split (concentration $10^6$), the federated network's test-window calibration is $-0.28$ overall, matching the centralised network ($-0.27$ to $-0.29$). On an IID split, federated averaging therefore does not change calibration. The federation difference on this data comes from the non-IID partition. To test whether this difference is a calibration effect or a difference in predicted level, we computed calibration-in-the-large on the 2004--2009 training data itself (in-sample). The federated network under-predicted its training data: predicted five-year death was 12.3\% against 13.1\% observed, a calibration-in-the-large of $+0.10$. The centralised network fitted the training base rate, with $-0.01$ at four local epochs per round and $-0.03$ at one (predicted 13.3\%). The logistic model fits the training base rate by construction ($0.00$). The offset is therefore specific to federated training and is present before any test-period data are used. Two diagnostics locate its cause. With one hospital, the federated code path gives a training-window calibration-in-the-large of $+0.001$, so the code path is not the cause. With four IID hospitals (dirichlet concentration $10^6$), the offset is $-0.0001$. The offset therefore comes from the non-IID hospital split. A dose-response over the split concentration (Table~\ref{tab:alpha}) shows that the offset grows monotonically with heterogeneity, from $-0.0001$ with IID hospitals to $+0.70$ at concentration $0.5$. The direction and size of the offset are consistent with a simple mechanism. Federated averaging combines the hospitals' parameters, which yields a model whose predicted log-odds are close to the size-weighted mean of the hospitals' log-odds. The predicted base rate is therefore close to the logistic transform of that mean, which lies below the size-weighted mean of the hospitals' rates whenever those rates differ. Table~\ref{tab:alpha} compares the two. A direct test confirms that the averaging rule is responsible (Table~\ref{tab:agg}). The same partition, seed and training were run with two averaging rules. Size weighting, the paper's rule, gives a training offset of $+0.11$ and a test calibration-in-the-large of $-0.11$, reproducing the main run. Uniform weighting gives a training offset of $-0.31$ and a test calibration-in-the-large of $-0.58$. The drift is about $-0.31$ with uniform weights and $-0.33$ with size weights. The trained predicted rate lies between $0.0$ and $1.2$ percentage points above the logistic transform in every setting. This is an approximate account, derived from the hospital rates and not from the model's internals, and it is not a proof.
+
+\begin{table}[t]
+\centering
+\caption{Effect of the averaging rule on the federated network (four hospitals, seed 42, same partition and training). The size-weighted row reproduces the main run.}
+\label{tab:agg}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Averaging weights & Training predicted (\%) & Training CITL & Test CITL & Drift 2010--12 to 2016--18 \\
+\midrule
+Size (IPCW sums; paper) & 12.2 & $+0.11$ & $-0.11$ & $-0.31$ \\
+Uniform (1/4 each) & 15.7 & $-0.31$ & $-0.58$ & $-0.31$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Dose-response of the federated training-window offset to hospital heterogeneity (four hospitals, seed 42, training window 2004--2009, in-sample). Smaller concentration means more heterogeneity. The implied rate is the logistic transform of the size-weighted mean of the hospitals' log-odds.}
+\label{tab:alpha}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Concentration & Hospital event rates (\%) & Implied rate (\%) & Trained predicted (\%) & Training CITL \\
+\midrule
+0.5 & 4.5, 2.1, 47.5, 59.1 & 7.1 & 8.3 & $+0.70$ \\
+2 & 33.8, 14.4, 7.9, 18.7 & 11.9 & 12.3 & $+0.10$ \\
+10 & 19.2, 4.7, 9.6, 35.9 & 10.8 & 11.7 & $+0.19$ \\
+$10^6$ (IID) & 13.1, 13.1, 13.1, 13.1 & 13.1 & 13.1 & $-0.0001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The test-window calibration is therefore a combination of this training offset and the decline in observed risk. The federated network's test-window calibration at concentration $2$ is close to zero because its lower predicted level happens to match the 2010--2018 observed rate, not because it is better calibrated. At concentration $0.5$ the same drift occurs, and the test-window calibration is $+0.51$. The drift from 2010--2012 to 2016--2018 is about $-0.32$ at both concentrations $0.5$ and $10$. The drift is therefore independent of the split, while the level is not. On 2010--2018, the federated network's lower predicted level produces a smaller over-prediction as observed risk falls. The difference between the arms is a difference in predicted level, not evidence of better calibration. The coding audit (Table~\ref{tab:audit}) shows that grade availability fell from 90.6\% in 2004--2009 and 88.7\% in 2010--2015 to 61.6\% in 2016--2018, when the 2018 derived grade field begins. Tumour-size and nodal availability were stable, at 91--94\% and 82--85\%. Grade is a model input, so this coding change alters the inputs inside the test window. It may contribute to the rise in predicted risk in 2016--2018. Table~\ref{tab:grade} tests this. In the federated network (seed 42), women with a recorded grade were over-predicted in 2016--2018 by about 1.4 points (predicted 10.4\%, observed 9.0\%), and women with a missing grade by about 2.4 points (14.9\% against 12.5\%). The drift is also present in the recorded-grade group, so the coding change is a contributor rather than the main cause. Women with missing grade make up 38\% of 2016--2018 cases.
+
+\begin{table}[t]
+\centering
+\caption{Feature availability by diagnosis era, SEER extract (2004--2018, one row per patient). Percentages are of all patients in each era.}
+\label{tab:audit}
+\small
+\begin{tabular}{lrcccc}
+\toprule
+Era & $n$ & Tumour size (\%) & Grade (\%) & Nodes (\%) & Subtype (\%) \\
+\midrule
+2004--2009 & 302{,}978 & 91.5 & 90.6 & 84.5 & 0.0 \\
+2010--2015 & 335{,}545 & 93.0 & 88.7 & 82.7 & 90.9 \\
+2016--2018 & 182{,}523 & 93.9 & 61.6 & 81.6 & 93.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Calibration-in-the-large (slope fixed at one) by diagnosis era, for women with and without a recorded grade, from the federated network (seed 42). Values in brackets are 95\% bootstrap intervals; predicted and observed risk are in percent.}
+\label{tab:grade}
+\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lrcclcc}
+\toprule
+Era & $n$ (grade recorded) & Calibration (recorded) & Pred. / obs. & $n$ (grade missing) & Calibration (missing) & Pred. / obs. \\
+\midrule
+2010--2012 & 122{,}143 & $+0.047$ ($+0.028$ to $+0.067$) & 10.0 / 10.4 & 15{,}998 & $+0.054$ ($+0.005$ to $+0.101$) & 23.7 / 24.3 \\
+2013--2015 & 136{,}406 & $-0.120$ ($-0.141$ to $-0.099$) & 10.3 / 9.5 & 13{,}818 & $-0.042$ ($-0.097$ to $+0.012$) & 26.8 / 26.3 \\
+2016--2018 & 99{,}549 & $-0.218$ ($-0.244$ to $-0.194$) & 10.4 / 9.0 & 60{,}035 & $-0.315$ ($-0.343$ to $-0.287$) & 14.9 / 12.5 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Eight-feature federated network}
+To test whether the five constant subtype inputs drive the results, we retrained the federated network on the eight inputs that vary in the training window, the same inputs as the baselines. Its AUC was 0.878, the same as the thirteen-input network (0.877), and its Brier score was 0.071. Its slope-fixed calibration-in-the-large was $-0.153$ overall ($-0.164$ to $-0.142$), with $+0.006$ in 2010--2012, $-0.147$ in 2013--2015 and $-0.305$ in 2016--2018. Across seven seeds (42--48), the eight-input network has the same mean calibration-in-the-large as the thirteen-input network ($-0.029$ against $-0.036$; Welch $p=0.88$), and its drift is unchanged. Its seed spread is larger (SD $0.110$ against $0.067$). The thirteen-input network remains the main model, and the eight-input network is reported as a sensitivity analysis.
+
+\subsection{Federated protocol verification and cost}
+On an earlier all-cause cohort, the secure aggregation protocol reproduced plaintext federated averaging to within rounding error: the largest round-level gap was $2.4\times10^{-7}$, and the paired AUC difference was $-4\times10^{-7}$ (95\% CI $-9\times10^{-7}$ to $1\times10^{-7}$). With sixteen hospitals the round-level gap was $3.6\times10^{-7}$. On an Apple M4 laptop a complete protocol round took 1.9\,ms with four hospitals and 31.2\,ms with sixteen, against 0.55\,s of local training per hospital. Each hospital uploads about 50\,KB per round. The headline temporal experiment was also run through the protocol with the same seed and split. Its AUC (0.877), calibration-in-the-large (overall $-0.111$; by era $+0.048$, $-0.108$, $-0.259$) and Brier score (0.071) match the plaintext run. The largest difference in predicted risk was $7.2\times10^{-6}$ and the mean was $1.4\times10^{-7}$. The per-round rounding bound is $1.2\times10^{-7}$, so the final difference reflects accumulation over 100 rounds. 
+
+%% =====================================================================
+\section{Discussion}
+
+\subsection{Principal findings}
+The federated network had the highest discrimination of the three models in every era. In the seed-42 run, on the slope-fixed scale, its calibration was close to the Cox model's and better than logistic regression's in every era. This ordering reflects a lower predicted level that is already present in training (Section~5.7), so it should not be read as better calibration. Across seeds, the federated network's 2010--2012 calibration varies more than the difference to the baselines, so this ordering should be read as a single-run result. Calibration drift, however, is shared. Observed breast-cancer death fell across the test period while every model's predictions stayed flat or rose, so all three over-predicted in 2016--2018. The most likely explanation is that survival and treatment improved after 2010 and that the features do not record that improvement. This explanation is consistent with the data but cannot be confirmed from them, because stage and treatment are absent.
+
+The practical consequence is that a model trained on earlier diagnoses should not be used for later patients without recalibration on recent data, whatever its method. A correction fitted on 2010--2014 corrected little, because the drift continued beyond the fitting window. A narrower correction fitted on 2013--2014 closed about a third of the overall 2015--2018 offset, but it worsened the offset for Black women, so the value of recalibration depends on the window and on the group. Calibration should therefore be reported by diagnosis era, not only pooled across years.
+
+\subsection{Comparison with existing works}
+Table~\ref{tab:related} shows that none of the works we reviewed reports calibration over time, including the federated survival studies. Our result is therefore a complement to them rather than a direct competitor. The one published figure we can cite with confidence comes from a SEER study of bone-metastatic breast cancer, which reported an AUC of 0.791 \cite{SurvPredSEER2022}. That population differs from ours, so the two numbers are not comparable, but the value is consistent with the range of discrimination we report. Federated Cox and survival-stacking models \cite{Moreno2026,SurvivalStacking2025} estimate a different quantity, so we make no direct accuracy comparison with them.
+
+\subsection{Racial and ethnic disparities}
+Observed breast-cancer death was higher among Non-Hispanic Black women than among Non-Hispanic White women. Every model under-predicted the difference. Over 2010--2018 (Table~\ref{tab:racecmp}), the predicted gaps were 3.9 points for the federated network, 4.0 for logistic regression and 2.7 for the Cox model, against an observed gap of 7.6 points. The Cox model therefore explained the least of the difference. In 2015--2018, after recalibration, the federated network's predicted gap was 3.7 points against an observed 6.7 (Section~\ref{sec:race}). None of the models uses race, so the unexplained difference most likely reflects differences in stage, treatment, timing of care and socioeconomic position. These are not in the data, and the groups themselves are not the cause.
+
+The three models do not favour the same group. The federated network is closer to observed risk for White women, and logistic regression is closer for Black women. A claim that one method is fairer would therefore need its own audit, and we do not make it. Any use of these models would need group-specific calibration and performance reported before deployment.
+
+Over-prediction is also clinically relevant. For Asian or Pacific Islander women, the federated network's calibration-in-the-large was the largest error of any audited group ($-0.487$, 95\% CI $-0.527$ to $-0.451$), and it persisted after recalibration (calibration-in-the-large $-0.58$ in 2015--2018 with the 2010--2014 fit; $-0.51$ with the 2013--2014 fit). Over-prediction can lead to overtreatment where risk thresholds are used, so both directions of error belong in equity reporting.
+
+\subsection{Implications}
+The decision curves show that the models add net benefit over treating everyone at thresholds from about 5\% to 20\%, but they do not establish that treatment decisions based on these predictions would improve outcomes. That question needs a prospective study that measures the effect of acting on the predictions.
+Three implications follow. First, periodic recalibration on recent registry data is a requirement for any deployment of a breast-cancer risk model. Second, calibration should be reported by era and by race and ethnicity alongside discrimination. Third, federated training with a cryptographic aggregation step is feasible at low cost for a small number of hospitals, but hospital-level differential privacy is not realistic at that scale.
+
+%% =====================================================================
+\section{Limitations}
+\begin{itemize}
+  \item \textbf{Single registry and no external validation.} All data come from one SEER release. The temporal split is a validation within one data source, not an external validation. Data heterogeneity and limited generalisability are recognised barriers to AI-based prediction from connected health data \cite{Otapo2025}.
+  \item \textbf{Missing clinical predictors.} TNM stage, separate ER, PR and HER2 status, and treatment are absent. Stage is the strongest prognostic factor, so the discrimination and the unexplained disparity may both be affected.
+  \item \textbf{Constant subtype inputs in the federated network.} The main network was trained with all 13 inputs, of which five are constant in the training window. Section~5.8 reports the eight-input version on the same split. Across seven seeds the two versions have the same mean calibration, but the eight-input version varies more between seeds.
+
+  \item \textbf{Outcome and estimand.} Deaths from other causes are censored, so the models estimate the risk of breast-cancer death in the absence of competing death, not the observed cumulative incidence. Our estimates are therefore net risks. Cumulative-incidence estimation would need competing-risks methods, which are not used here.
+  \item \textbf{Calendar period.} The drift may reflect changes in treatment, detection and survival that the data do not record, so it cannot be attributed to one cause.
+  \item \textbf{Simulated hospitals.} The federated structure is simulated by partitioning one registry. The headline temporal experiment was run through the secure protocol, and its predictions match the plaintext run to within $7\times10^{-6}$. Real institutions with distinct case mixes are not represented.
+  \item \textbf{Race and ethnicity.} Groups are administrative classifications. Intervals are wide for American Indian or Alaska Native women (n = 2,708). Unknown race (n = 1,778) was excluded from group comparisons, which could bias them if those women differ systematically.
+  \item \textbf{Baselines were not tuned.} The logistic and Cox models were fitted with standard settings and not tuned on the training window. Better-tuned baselines could narrow the gap in discrimination.
+  \item \textbf{Outcome maturation lag.} Recalibration on 2010--2014 diagnoses uses outcomes that mature by 2019. In prospective use, recalibration on the most recent diagnoses would lag by at least five years, so the recommended periodic recalibration is delayed in practice. Rolling-window and partial-follow-up updating are future work.
+          \item \textbf{Seeds and splits.} Seven seeds were run for each arm. The federated overall calibration-in-the-large varies by about 0.07 across seeds, so single-seed differences in calibration should not be interpreted. The difference between arms rests on seven seeds per arm.
+      \item \textbf{Unverifiable shares.} A survivor that submits a wrong share changes the result by an arbitrary amount, and no error is raised. The fix is verifiable secret sharing, which would change the share format and needs its own tests. Under the honest-but-curious threat model this case is out of scope.
+  \item \textbf{Excluded patients.} Patients with unknown cause of death were excluded. Their inclusion could change the breast-cancer death rate in either direction, and the direction of this bias has not been assessed.
+  \item \textbf{Coding transitions.} Missing grade is over-predicted more in 2016--2018 (by about 2.4 points, against 1.4 for recorded grade, in the federated network). The coding change is therefore a contributor, but the drift is also present with recorded grade. The grade analysis is observational and was not randomised.
+  \item \textbf{Averaging rule.} The federated level depends on the averaging weights. Size weighting, used here, gives a test calibration-in-the-large of $-0.11$. Uniform weighting gives $-0.58$. The choice of rule is a design decision, not a neutral default, and results should be reported for the rule used.
+  \item \textbf{Simulated heterogeneity.} The Dirichlet split is strongly non-IID, with hospital event rates from 7.9\% to 33.8\%. This is a severe case of heterogeneity, not a mild one, and real registry partitions may differ in mechanism. Natural registry partitions would test the result on realistic case mix.
+  \item \textbf{Share-encryption key derivation.} An earlier version derived share keys from the ephemeral key pairs that dropout recovery reconstructs. This allowed the server to recover a surviving hospital's update when at least $t$ hospitals dropped out (demonstrated in simulation). The current version uses a static share key pair. The fix passes the cryptographic tests and blocks the simulated attack, but it has not been independently reviewed.
+  \item \textbf{Security analysis.} The protocol's security claims are conditional on stated assumptions: an honest-but-curious server and a collusion threshold at most $t-2$. Within these assumptions, the share-encryption weakness described above is fixed and tested. Two limits remain. Shares are not verifiable, so a participant that submits a wrong share is not detected and the result is silently corrupted. Share keys are long-lived, so a later compromise of a hospital's static key exposes its earlier share ciphertexts. The protocol has not been formally verified or independently reviewed.
+\end{itemize}
+
+%% =====================================================================
+\section{Conclusions}
+A censoring-aware federated model for breast-cancer-specific five-year death kept the highest discrimination of the three models across diagnosis periods, and in the seed-42 run its calibration on the slope-fixed scale was close to the Cox model's and better than logistic regression's, but this reflects a lower predicted level already present in training. Across seven seeds the federated network predicted lower risk than the matched-budget centralised network, and the drift is the same in both. The training-window analysis shows that this lower level is already present in training. All three models drifted in the same direction as observed risk fell, which points to changing outcomes rather than to the federated method. Recalibration fitted on 2010--2014 corrected little, and a narrower 2013--2014 fit corrected part of the overall offset while worsening it for Black women. Breast-cancer risk models therefore need periodic recalibration on recent diagnoses, and their calibration should be reported by era and by race and ethnicity. The observed racial and ethnic difference in breast-cancer death is larger than the differences the models predict, and its causes need clinical and structural investigation.
+
+%% =====================================================================
+\section{Future work}
+\begin{enumerate}
+  \item \textbf{Tuned baselines.} Tune the logistic and Cox models on the training window, and add gradient-boosted trees and random survival forests, so that the comparison is against the strongest standard alternatives.
+  \item \textbf{Richer predictors.} Obtain TNM stage, ER, PR and HER2 status, and treatment, and test how much stage alone changes discrimination and the racial calibration gap.
+  \item \textbf{External validation.} Validate on another SEER release, on the research-plus database, or on a health-system cohort, with the recalibration policy fixed in advance.
+  \item \textbf{Recalibration policy.} Simulate periodic recalibration over successive calendar windows, and measure how often it is needed to keep calibration within a pre-specified tolerance.
+  \item \textbf{Equity-focused evaluation.} Report calibration and net benefit by group for every model, and co-design the reporting with clinicians and community representatives.
+  \item \textbf{Protocol assurance.} Obtain an independent cryptographic review, add dropout experiments to training, and measure the protocol's cost over a real network with hospitals on separate machines.
+\end{enumerate}
+
+
+\section*{Declarations}
+
+\bmhead{Funding}
+This research received no external funding.
+
+\bmhead{Competing interests}
+The author declares that there are no competing interests.
+
+\bmhead{Ethics approval and consent to participate}
+The study used de-identified SEER registry data under the SEER data-use agreement. No individual can be identified from the analysed data, and no contact with patients took place. Institutional review board approval was not required for analysis of publicly available registry data. \todo{confirm with the journal whether a separate ethics declaration is required}
+
+\bmhead{Consent for publication}
+Not applicable.
+
+\bmhead{Data availability}
+The SEER registry data are available from the US National Cancer Institute under its data-use agreement \cite{SEER2025}.
+
+\bmhead{Code availability}
+The analysis code will be deposited in a public repository on acceptance. \todo{insert repository URL}
+
+\bmhead{Authors' contributions}
+J.S.R. conceived the study, implemented the methods, performed all analyses, and wrote the manuscript.
+
+\bmhead{Use of generative AI}
+The author used Claude (Anthropic) to assist with drafting and editing manuscript text and analysis code, and with searching for literature. The author ran all analyses, checked outputs against the result files, and reviewed and edited all content, and takes full responsibility for the publication.
+
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

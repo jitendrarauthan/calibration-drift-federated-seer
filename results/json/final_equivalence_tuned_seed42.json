@@ -1,0 +1,114 @@
+{
+  "protocol": "IPCW, weighted cross-entropy, five-fold CV; tuned configuration (no LayerNorm, lr 5e-4, 4 epochs)",
+  "cv_seed": 42,
+  "parameters": 6113,
+  "folds": [
+    {
+      "fold": 1,
+      "plain": {
+        "auc": 0.8326462055554715,
+        "pr_auc": 0.5703565000502739,
+        "brier": 0.1089282091232315
+      },
+      "encrypted": {
+        "auc": 0.8327249495909631,
+        "pr_auc": 0.5706026669292671,
+        "brier": 0.10892272194713642
+      },
+      "max_round_gap_decrypted_vs_plain": 0.0019519627094268799,
+      "max_final_parameter_gap": 0.09931331872940063,
+      "max_predicted_risk_gap": 0.02429679036140442
+    },
+    {
+      "fold": 2,
+      "plain": {
+        "auc": 0.8300459816297296,
+        "pr_auc": 0.5613743681241621,
+        "brier": 0.10979361344321817
+      },
+      "encrypted": {
+        "auc": 0.8300749775559502,
+        "pr_auc": 0.5613467955850483,
+        "brier": 0.10980229683078117
+      },
+      "max_round_gap_decrypted_vs_plain": 0.0019415020942687988,
+      "max_final_parameter_gap": 0.06276467442512512,
+      "max_predicted_risk_gap": 0.01837584376335144
+    },
+    {
+      "fold": 3,
+      "plain": {
+        "auc": 0.8335384747731784,
+        "pr_auc": 0.5765324837184765,
+        "brier": 0.10800763176308989
+      },
+      "encrypted": {
+        "auc": 0.8335705727232493,
+        "pr_auc": 0.5766686849472686,
+        "brier": 0.10798313821246713
+      },
+      "max_round_gap_decrypted_vs_plain": 0.0019132345914840698,
+      "max_final_parameter_gap": 0.131002277135849,
+      "max_predicted_risk_gap": 0.03288939595222473
+    },
+    {
+      "fold": 4,
+      "plain": {
+        "auc": 0.8327581187459219,
+        "pr_auc": 0.579682039504557,
+        "brier": 0.10800514403211503
+      },
+      "encrypted": {
+        "auc": 0.8327914789765387,
+        "pr_auc": 0.5798302085607859,
+        "brier": 0.10798945129088887
+      },
+      "max_round_gap_decrypted_vs_plain": 0.0019555985927581787,
+      "max_final_parameter_gap": 0.09605950117111206,
+      "max_predicted_risk_gap": 0.01894572377204895
+    },
+    {
+      "fold": 5,
+      "plain": {
+        "auc": 0.8310054351499262,
+        "pr_auc": 0.5790411637827594,
+        "brier": 0.10835007338807293
+      },
+      "encrypted": {
+        "auc": 0.8310720740257983,
+        "pr_auc": 0.5792451802545041,
+        "brier": 0.1083323889662427
+      },
+      "max_round_gap_decrypted_vs_plain": 0.001942124217748642,
+      "max_final_parameter_gap": 0.19973193109035492,
+      "max_predicted_risk_gap": 0.04302293062210083
+    }
+  ],
+  "paired_plain_minus_encrypted": {
+    "auc": {
+      "mean_diff": -4.79674036543809e-05,
+      "ci95": [
+        -7.655906602686117e-05,
+        -1.9375741281900636e-05
+      ],
+      "p": 0.009604164338311532
+    },
+    "pr_auc": {
+      "mean_diff": -0.00014139621932902636,
+      "ci95": [
+        -0.000270912975790197,
+        -1.1879462867855683e-05
+      ],
+      "p": 0.038738545411101305
+    },
+    "brier": {
+      "mean_diff": 1.0934900442244322e-05,
+      "ci95": [
+        -5.093931079702922e-06,
+        2.696373196419157e-05
+      ],
+      "p": 0.1311290243171639
+    }
+  },
+  "max_round_gap_over_all_folds": 0.0019555985927581787
+}

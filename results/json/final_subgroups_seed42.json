@@ -1,0 +1,105 @@
+{
+  "cv_seed": 42,
+  "model": "inner-tuned (selected per fold)",
+  "subgroups": {
+    "age <50": {
+      "n": 11826,
+      "deceased_fraction_weighted": 0.11061258253333484,
+      "auc": 0.8291728327945541,
+      "brier": 0.08041130522680495,
+      "calibration_slope": 1.029508240724021,
+      "calibration_intercept": 0.10810912305698744,
+      "mean_predicted_weighted": 0.10579381552963325
+    },
+    "age 50-64": {
+      "n": 22748,
+      "deceased_fraction_weighted": 0.1207460963582624,
+      "auc": 0.8167967330551343,
+      "brier": 0.08489262197161719,
+      "calibration_slope": 1.0192272648192404,
+      "calibration_intercept": 0.14571814156257146,
+      "mean_predicted_weighted": 0.111356613885117
+    },
+    "age 65+": {
+      "n": 28770,
+      "deceased_fraction_weighted": 0.2606574741369798,
+      "auc": 0.810725703872635,
+      "brier": 0.14053363362936575,
+      "calibration_slope": 0.9937897608208466,
+      "calibration_intercept": 0.08740855478186565,
+      "mean_predicted_weighted": 0.24780505787427043
+    },
+    "grade 1-2": {
+      "n": 38309,
+      "deceased_fraction_weighted": 0.13255039530303775,
+      "auc": 0.8211940933858606,
+      "brier": 0.08949927723567314,
+      "calibration_slope": 1.0067273434623223,
+      "calibration_intercept": 0.08799760483923702,
+      "mean_predicted_weighted": 0.1257600931689365
+    },
+    "grade 3-4": {
+      "n": 17077,
+      "deceased_fraction_weighted": 0.2253887582540403,
+      "auc": 0.7970964272840905,
+      "brier": 0.13588187206249783,
+      "calibration_slope": 0.9973195992316873,
+      "calibration_intercept": 0.10325368268738534,
+      "mean_predicted_weighted": 0.2113400113664968
+    },
+    "tumor <=20 mm": {
+      "n": 34591,
+      "deceased_fraction_weighted": 0.1031081224878346,
+      "auc": 0.7936474632796718,
+      "brier": 0.07839403808815418,
+      "calibration_slope": 1.0158822557829792,
+      "calibration_intercept": 0.1008523363997656,
+      "mean_predicted_weighted": 0.0976192018047793
+    },
+    "tumor >20 mm": {
+      "n": 24194,
+      "deceased_fraction_weighted": 0.25756199919544204,
+      "auc": 0.8074714661460286,
+      "brier": 0.14260279620701172,
+      "calibration_slope": 0.9887055431848295,
+      "calibration_intercept": 0.09375350594292477,
+      "mean_predicted_weighted": 0.24302123222953398
+    },
+    "HR+/HER2-": {
+      "n": 42469,
+      "deceased_fraction_weighted": 0.150808553074414,
+      "auc": 0.8229382870389518,
+      "brier": 0.09819566162151609,
+      "calibration_slope": 1.0108007493232223,
+      "calibration_intercept": 0.09712118632662456,
+      "mean_predicted_weighted": 0.14291141221093534
+    },
+    "HR-/HER2-": {
+      "n": 6794,
+      "deceased_fraction_weighted": 0.2931246058815649,
+      "auc": 0.802532003551494,
+      "brier": 0.15393922412467204,
+      "calibration_slope": 0.9992564130242315,
+      "calibration_intercept": 0.1450049856107184,
+      "mean_predicted_weighted": 0.27132190205201095
+    },
+    "HR+/HER2+": {
+      "n": 6076,
+      "deceased_fraction_weighted": 0.15116122845353644,
+      "auc": 0.8227214887362537,
+      "brier": 0.09971938409403013,
+      "calibration_slope": 0.9804710687227438,
+      "calibration_intercept": 0.04483623350836156,
+      "mean_predicted_weighted": 0.14417875238586553
+    },
+    "HR-/HER2+": {
+      "n": 2596,
+      "deceased_fraction_weighted": 0.2108855928019288,
+      "auc": 0.794947813620992,
+      "brier": 0.13016778704970688,
+      "calibration_slope": 0.9926288961310596,
+      "calibration_intercept": 0.07854542564974469,
+      "mean_predicted_weighted": 0.19980036179979246
+    }
+  }
+}

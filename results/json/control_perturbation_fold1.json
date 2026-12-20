@@ -1,0 +1,21 @@
+{
+  "fold": 1,
+  "amplitude": 0.001,
+  "sanity_max_gap_vs_library_fedavg": 0.4102112054824829,
+  "unperturbed": {
+    "auc": 0.8306306795428786,
+    "pr_auc": 0.5630354099782781,
+    "brier": 0.11007288826969587
+  },
+  "perturbed": {
+    "auc": 0.8308391665460283,
+    "pr_auc": 0.5625602824762952,
+    "brier": 0.11008171662690817
+  },
+  "max_final_parameter_gap": 0.10091539472341537,
+  "max_predicted_risk_gap": 0.07882118225097656,
+  "reference_encrypted_vs_plain_fold1": {
+    "max_final_parameter_gap": 0.1873905062675476,
+    "max_predicted_risk_gap": 0.06868314743041992
+  }
+}

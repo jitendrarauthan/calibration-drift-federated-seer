@@ -1,0 +1,8 @@
+# Never commit SEER data (data-use agreement) or large derived files
+*.csv
+*.parquet
+data/
+seer*/
+__pycache__/
+*.pyc
+.DS_Store

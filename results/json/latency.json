@@ -1,0 +1,14 @@
+{
+  "n_repeats": 10,
+  "n_hospitals": 4,
+  "plain_aggregation_s": 0.00010977070778608322,
+  "encrypt_s_per_hospital": 0.001632391646853648,
+  "server_add_s": 0.00011204580077901482,
+  "decrypt_s": 0.0006093207048252225,
+  "crypto_s_per_round": 0.00725093309301883,
+  "local_train_s_per_hospital_mean": 0.5463660624809563,
+  "payload_bytes_per_hospital": 331278,
+  "payload_kb_per_hospital": 323.5140625,
+  "hardware": "Record: run `sysctl -n machdep.cpu.brand_string` and paste here",
+  "method_note": "Crypto time = encrypt (all hospitals) + server add + decrypt. Plain aggregation = averaging on plaintext."
+}

@@ -1,0 +1,374 @@
+{
+  "LogReg|complete_case|seed42": [
+    {
+      "threshold": 0.05,
+      "net_benefit_model": 0.14107848011881827,
+      "net_benefit_all": 0.13749355209082445,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "net_benefit_model": 0.11434697505969593,
+      "net_benefit_all": 0.08957652720698135,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.15000000000000002,
+      "net_benefit_model": 0.09654130519924345,
+      "net_benefit_all": 0.03602220527798025,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "net_benefit_model": 0.08228180172068755,
+      "net_benefit_all": -0.024226406892145974,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.25,
+      "net_benefit_model": 0.07048494949727416,
+      "net_benefit_all": -0.09250816735162237,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.30000000000000004,
+      "net_benefit_model": 0.06033373660339465,
+      "net_benefit_all": -0.17054446501959547,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.35000000000000003,
+      "net_benefit_model": 0.05017969234899993,
+      "net_benefit_all": -0.26058634694417976,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "net_benefit_model": 0.04173304379541369,
+      "net_benefit_all": -0.36563520918952797,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "net_benefit_model": 0.03325995006608771,
+      "net_benefit_all": -0.48978386457039413,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "net_benefit_model": 0.02686994604181167,
+      "net_benefit_all": -0.6387622510274336,
+      "net_benefit_none": 0.0
+    }
+  ],
+  "XGBoost|complete_case|seed42": [
+    {
+      "threshold": 0.05,
+      "net_benefit_model": 0.14327822419985992,
+      "net_benefit_all": 0.13749355209082445,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "net_benefit_model": 0.11837619276944755,
+      "net_benefit_all": 0.08957652720698135,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.15000000000000002,
+      "net_benefit_model": 0.10167651069744758,
+      "net_benefit_all": 0.03602220527798025,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "net_benefit_model": 0.08660458740475926,
+      "net_benefit_all": -0.024226406892145974,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.25,
+      "net_benefit_model": 0.0743699162082086,
+      "net_benefit_all": -0.09250816735162237,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.30000000000000004,
+      "net_benefit_model": 0.06379094843222814,
+      "net_benefit_all": -0.17054446501959547,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.35000000000000003,
+      "net_benefit_model": 0.053399928717046366,
+      "net_benefit_all": -0.26058634694417976,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "net_benefit_model": 0.04467531422092845,
+      "net_benefit_all": -0.36563520918952797,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "net_benefit_model": 0.03595580128054831,
+      "net_benefit_all": -0.48978386457039413,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "net_benefit_model": 0.02861080793698905,
+      "net_benefit_all": -0.6387622510274336,
+      "net_benefit_none": 0.0
+    }
+  ],
+  "LightGBM|complete_case|seed42": [
+    {
+      "threshold": 0.05,
+      "net_benefit_model": 0.14344277390898774,
+      "net_benefit_all": 0.13749355209082445,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "net_benefit_model": 0.11855083004556467,
+      "net_benefit_all": 0.08957652720698135,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.15000000000000002,
+      "net_benefit_model": 0.10167760599861839,
+      "net_benefit_all": 0.03602220527798025,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "net_benefit_model": 0.08692633213405501,
+      "net_benefit_all": -0.024226406892145974,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.25,
+      "net_benefit_model": 0.07440925366122744,
+      "net_benefit_all": -0.09250816735162237,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.30000000000000004,
+      "net_benefit_model": 0.0633197961035781,
+      "net_benefit_all": -0.17054446501959547,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.35000000000000003,
+      "net_benefit_model": 0.05354419948951545,
+      "net_benefit_all": -0.26058634694417976,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "net_benefit_model": 0.04417401259865853,
+      "net_benefit_all": -0.36563520918952797,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "net_benefit_model": 0.035248037294132215,
+      "net_benefit_all": -0.48978386457039413,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "net_benefit_model": 0.0287324260358537,
+      "net_benefit_all": -0.6387622510274336,
+      "net_benefit_none": 0.0
+    }
+  ],
+  "LogReg|ipcw|seed42": [
+    {
+      "threshold": 0.05,
+      "net_benefit_model": 0.14180374348580868,
+      "net_benefit_all": 0.13749355209082445,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "net_benefit_model": 0.11618080717227516,
+      "net_benefit_all": 0.08957652720698135,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.15000000000000002,
+      "net_benefit_model": 0.09770425439233563,
+      "net_benefit_all": 0.03602220527798025,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "net_benefit_model": 0.08311763939646409,
+      "net_benefit_all": -0.024226406892145974,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.25,
+      "net_benefit_model": 0.07161276290080915,
+      "net_benefit_all": -0.09250816735162237,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.30000000000000004,
+      "net_benefit_model": 0.060479137155805794,
+      "net_benefit_all": -0.17054446501959547,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.35000000000000003,
+      "net_benefit_model": 0.0509902822878513,
+      "net_benefit_all": -0.26058634694417976,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "net_benefit_model": 0.04321357355835359,
+      "net_benefit_all": -0.36563520918952797,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "net_benefit_model": 0.03520633563983792,
+      "net_benefit_all": -0.48978386457039413,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "net_benefit_model": 0.0291196506078851,
+      "net_benefit_all": -0.6387622510274336,
+      "net_benefit_none": 0.0
+    }
+  ],
+  "XGBoost|ipcw|seed42": [
+    {
+      "threshold": 0.05,
+      "net_benefit_model": 0.14371831210789648,
+      "net_benefit_all": 0.13749355209082445,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "net_benefit_model": 0.11954385885472205,
+      "net_benefit_all": 0.08957652720698135,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.15000000000000002,
+      "net_benefit_model": 0.10173931745018196,
+      "net_benefit_all": 0.03602220527798025,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "net_benefit_model": 0.08712024024207114,
+      "net_benefit_all": -0.024226406892145974,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.25,
+      "net_benefit_model": 0.07520257336754974,
+      "net_benefit_all": -0.09250816735162237,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.30000000000000004,
+      "net_benefit_model": 0.06434733725280554,
+      "net_benefit_all": -0.17054446501959547,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.35000000000000003,
+      "net_benefit_model": 0.05464264745508533,
+      "net_benefit_all": -0.26058634694417976,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "net_benefit_model": 0.04635251386954865,
+      "net_benefit_all": -0.36563520918952797,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "net_benefit_model": 0.03902639161569191,
+      "net_benefit_all": -0.48978386457039413,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "net_benefit_model": 0.03153544399820218,
+      "net_benefit_all": -0.6387622510274336,
+      "net_benefit_none": 0.0
+    }
+  ],
+  "LightGBM|ipcw|seed42": [
+    {
+      "threshold": 0.05,
+      "net_benefit_model": 0.14407423144619935,
+      "net_benefit_all": 0.13749355209082445,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.1,
+      "net_benefit_model": 0.11982562141676767,
+      "net_benefit_all": 0.08957652720698135,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.15000000000000002,
+      "net_benefit_model": 0.10212715370849237,
+      "net_benefit_all": 0.03602220527798025,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.2,
+      "net_benefit_model": 0.08736892372683272,
+      "net_benefit_all": -0.024226406892145974,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.25,
+      "net_benefit_model": 0.07531388257225875,
+      "net_benefit_all": -0.09250816735162237,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.30000000000000004,
+      "net_benefit_model": 0.06430693216225938,
+      "net_benefit_all": -0.17054446501959547,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.35000000000000003,
+      "net_benefit_model": 0.05498234895503174,
+      "net_benefit_all": -0.26058634694417976,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.4,
+      "net_benefit_model": 0.04645179471041966,
+      "net_benefit_all": -0.36563520918952797,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.45,
+      "net_benefit_model": 0.03915200266973834,
+      "net_benefit_all": -0.48978386457039413,
+      "net_benefit_none": 0.0
+    },
+    {
+      "threshold": 0.5,
+      "net_benefit_model": 0.031676704847569265,
+      "net_benefit_all": -0.6387622510274336,
+      "net_benefit_none": 0.0
+    }
+  ]
+}
